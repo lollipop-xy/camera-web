@@ -3,366 +3,113 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 手势闯关挑战</title>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+<title>AI手势闯关挑战</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --cyan:#00f0ff;
-  --green:#39ff14;
-  --yellow:#ffdd00;
-  --pink:#ff2d78;
-  --bg:#05060f;
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:"PingFang SC",sans-serif;
 }
 body{
-  min-height:100vh;
-  background:
-    radial-gradient(1200px 600px at 50% -10%, rgba(0,240,255,.15), transparent 60%),
-    radial-gradient(900px 500px at 90% 110%, rgba(255,45,120,.12), transparent 60%),
-    var(--bg);
-  color:#e8f6ff;
-  font-family:"Segoe UI","Microsoft YaHei",sans-serif;
-  display:flex;flex-direction:column;align-items:center;
-  padding:12px 10px;
+  background:#030810;
+  color:#fff;
+  padding:16px;
 }
-.title{
-  font-size:24px;font-weight:800;letter-spacing:2px;
-  color:var(--cyan);
-  text-shadow:0 0 12px rgba(0,240,255,.8),0 0 30px rgba(0,240,255,.4);
-  margin-bottom:4px;text-align:center;
+video {
+  display: none;
 }
-.subtitle{font-size:12px;color:#8aa0b8;letter-spacing:1px;margin-bottom:10px}
-
-.panel{
-  background:rgba(10,16,30,.7);
-  border:1px solid rgba(0,240,255,.35);
-  border-radius:18px;
-  padding:14px 14px;
-  box-shadow:0 0 30px rgba(0,240,255,.15), inset 0 0 20px rgba(0,240,255,.05);
-  width:100%;max-width:480px;
+#canvas-wrap {
+  width: 94%;
+  max-width: 520px;
+  aspect-ratio: 16/10;
+  margin:14px auto;
+  background:#000;
+  border-radius:24px;
+  overflow:hidden;
+  box-shadow: 0 12px 34px rgba(0, 100, 230, 0.3);
 }
-
-.target-row{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 10px}
-.target-label{font-size:15px;color:#8aa0b8}
-.target{
-  font-size:36px;font-weight:900;color:var(--yellow);
-  text-shadow:0 0 14px rgba(255,221,0,.7);
-  min-width:120px;text-align:center;
+canvas {
+  width:100%;
+  height:100%;
+  object-fit:contain;
 }
-
-.streak{display:flex;gap:10px;justify-content:center;margin-bottom:6px}
-.score{text-align:center;font-size:16px;color:var(--cyan);letter-spacing:1px;margin-bottom:10px}
-.dot{
-  width:24px;height:24px;border-radius:50%;
-  border:2px solid rgba(255,255,255,.25);
-  background:rgba(255,255,255,.05);
-  transition:all .25s;
+.card {
+  padding:20px 16px;
+  gap:14px;
+  background: linear-gradient(160deg, rgba(10, 18, 30, 0.92), rgba(14, 28, 48, 0.88));
+  border: 1px solid rgba(120, 200, 255, 0.25);
+  border-radius:26px;
+  box-shadow: 0 8px 32px rgba(0, 60, 140, 0.35);
 }
-.dot.on{
-  background:var(--green);
-  border-color:var(--green);
-  box-shadow:0 0 14px rgba(57,255,20,.8);
-}
-
-.stage{
-  position:relative;display:flex;justify-content:center;margin:0 auto;
-  width:100%;max-width:420px;aspect-ratio:4/3;
-  background:#000;border-radius:14px;overflow:hidden;
-}
-video{display:none}
-canvas{display:block;width:100%;height:100%;object-fit:contain;border-radius:14px}
-.stage canvas{position:relative;top:0;left:0}
-
-.status{margin-top:10px;font-size:15px;text-align:center;color:#cfe6ff;}
-.status .now{color:var(--green);font-weight:700}
-.rules{margin-top:8px;font-size:12px;color:#7e93ab;text-align:center;line-height:1.6;}
-
-.toolbar{display:flex;justify-content:center;gap:12px;margin-top:12px}
-.toolbar button{
-  font-size:14px;padding:8px 16px;border-radius:10px;cursor:pointer;
-  border:1px solid rgba(0,240,255,.4);background:rgba(0,240,255,.08);color:#cfe6ff;
-}
-
-/* 通关弹窗 */
-.overlay{
-  position:fixed;inset:0;background:rgba(3,5,12,.85);
-  display:none;align-items:center;justify-content:center;z-index:20;
-}
-.overlay.show{display:flex}
-.win{
-  text-align:center;padding:40px 50px;border-radius:22px;
-  background:rgba(10,16,30,.9);border:1px solid var(--green);
-  box-shadow:0 0 40px rgba(57,255,20,.35);
-}
-.win h1{font-size:40px;color:var(--green);text-shadow:0 0 16px rgba(57,255,20,.8);margin-bottom:12px}
-.win p{font-size:18px;color:#cfe6ff;margin-bottom:24px}
-.win button{
-  font-size:18px;padding:12px 30px;border:none;border-radius:12px;cursor:pointer;
-  background:var(--cyan);color:#02131a;font-weight:700;
-  box-shadow:0 0 18px rgba(0,240,255,.5);
-}
-
-/* 启动遮罩 */
-.start{
-  position:fixed;inset:0;background:rgba(3,5,12,.92);
-  display:flex;align-items:center;justify-content:center;z-index:30;
-}
-.start .box{text-align:center}
-.start h1{font-size:30px;color:var(--cyan);margin-bottom:14px}
-.start p{color:#8aa0b8;margin-bottom:24px}
-.start button{
-  font-size:18px;padding:12px 30px;border:none;border-radius:12px;cursor:pointer;
-  background:var(--green);color:#02131a;font-weight:700;
+.status-bar {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius:999px;
+  padding:10px 14px;
+  color: #dff3ff;
+  font-size:14px;
+  text-align:center;
 }
 </style>
 </head>
 <body>
-
-<div class="title">智能算法与数据科学协会</div>
-<div class="subtitle">GESTURE CHALLENGE · 无接触体感互动</div>
-
-<div class="panel">
-  <div class="target-row">
-    <span class="target-label">请比出</span>
-    <span class="target" id="target">--</span>
+<div class="card">
+  <div style="text-align:center">
+    <div style="font-size:24px;color:#36e8ff;font-weight:bold">AI 手势闯关挑战</div>
+    <div style="font-size:13px;color:#999;margin:4px 0 12px">智能算法与数据科学协会</div>
   </div>
-
-  <div class="streak" id="streak">
-    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  <div style="text-align:center">
+    <span style="font-size:20px">请比出</span>
+    <span style="font-size:40px;color:#ffdd00;font-weight:bold">握拳</span>
   </div>
-  <div class="score" id="scoreText">得分：0 / 3</div>
-
-  <div class="stage">
-    <video id="video" autoplay playsinline></video>
+  <div style="text-align:center">得分：<span id="score">1</span> / 3</div>
+  <div id="canvas-wrap">
     <canvas id="canvas"></canvas>
   </div>
-
-  <div class="status">当前识别：<span class="now" id="now">未检测到手</span></div>
-  <div class="rules">玩法：系统随机给出手势指令（OK / 点赞 / 手掌 / 握拳 / 剪刀手），答对加 1 分、答错扣 1 分，满 3 分即可通关领奖。</div>
-
-  <div class="toolbar">
-    <button id="bgmBtn">🎵 背景音乐：关</button>
+  <div class="status-bar">将手放入画面中央</div>
+  <div style="text-align:center;font-size:13px;color:#ccc;margin-top:10px">玩法：系统随机给出手势指令（OK / 点赞 / 手掌 / 握拳 / 剪刀手），答对加1分、答错扣1分，满3分即可通关领奖。</div>
+  <div style="text-align:center;margin-top:12px">
+    <button style="padding:10px 20px;background:rgba(20,40,60,0.7);border:1px solid rgba(120,200,255,0.2);border-radius:999px;color:#fff">背景音乐：关</button>
   </div>
 </div>
 
-<div class="overlay" id="overlay">
-  <div class="win">
-    <h1>🎉 闯关成功！</h1>
-    <p>连续答对 3 次，可领取奖品啦</p>
-    <button id="restart">再玩一次</button>
-  </div>
-</div>
-
-<div class="start" id="startMask">
-  <div class="box">
-    <h1>AI 手势闯关挑战</h1>
-    <p>点击开始，允许摄像头权限即可参与</p>
-    <button id="startBtn">开始挑战</button>
-  </div>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script>
-const video = document.getElementById('video');
+const video = document.createElement('video');
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
-const targetEl = document.getElementById('target');
-const nowEl = document.getElementById('now');
-const overlay = document.getElementById('overlay');
-const dots = Array.from(document.querySelectorAll('.dot'));
-const scoreText = document.getElementById('scoreText');
-canvas.width = 640;
-canvas.height = 480;
 
-const gestures = ["握拳","张开手掌","点赞","剪刀手","OK"];
-const TOTAL_WIN = 3;
-const STABLE_FRAMES = 3;   // 手势稳定帧数
-const WRONG_FRAMES = 7;    // 错误手势需稳定更久才清零连击
-let targetGesture = null;
-let streak = 0;
-let lock = false;
-let finished = false;
-let lastWrongTime = 0;
-let unlockGraceUntil = 0;
-
-// 防抖状态
-let candGesture = null;
-let candCount = 0;
-let stableGesture = "未知";
-let wrongCount = 0;
-
-function randomTarget(){
-  let g;
-  do{ g = gestures[Math.floor(Math.random()*gestures.length)]; }
-  while(g === targetGesture);
-  targetGesture = g;
-  targetEl.innerText = targetGesture;
-}
-
-function renderStreak(){
-  dots.forEach((d,i)=>d.classList.toggle('on', i < streak));
-  scoreText.innerText = `得分：${streak} / ${TOTAL_WIN}`;
-}
-
-/* ---------- 音效 / 背景音乐（WebAudio 生成，无需外部文件） ---------- */
-let audioCtx = null;
-let bgmOn = false;
-let bgmTimer = null;
-
-function ensureAudio(){
-  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
-  if(audioCtx.state === "suspended"){ audioCtx.resume(); }
-}
-
-function tone(freq, start, dur, type="sine", vol=0.15){
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(0, audioCtx.currentTime+start);
-  g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime+start+0.02);
-  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+start+dur);
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start(audioCtx.currentTime+start);
-  o.stop(audioCtx.currentTime+start+dur);
-}
-
-function playCorrect(){
-  tone(523,0,0.15,"sine",0.22);
-  tone(880,0.03,0.15,"sine",0.25);
-  tone(1320,0.1,0.22,"sine",0.25);
-}
-function playWin(){
-  [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*0.12,0.3,"triangle",0.25));
-  tone(261.6,0,0.8,"sine",0.15);
-}
-
-// 明亮欢快大调：柔和贝斯 + 三角波琶音 + 轻快鼓点，8 步循环
-const bassLine = [130.81,130.81,174.61,196, 130.81,130.81,196,174.61];
-const arpLine  = [523.25,659.25,783.99,659.25, 523.25,659.25,783.99,1046.5];
-let bgmStep = 0;
-function bgmLoop(){
-  if(!bgmOn) return;
-  const i = bgmStep % 8;
-  tone(bassLine[i], 0, 0.18, "triangle", 0.08);   // 柔和低音
-  tone(arpLine[i], 0, 0.16, "triangle", 0.06);    // 明亮琶音
-  if(i===0 || i===4){ tone(330, 0, 0.1, "sine", 0.08); }  // 轻快重拍
-  else{ tone(440, 0, 0.04, "sine", 0.03); }        // 轻拍
-  bgmStep++;
-  bgmTimer = setTimeout(bgmLoop, 220);
-}
-function toggleBgm(){
-  ensureAudio();
-  bgmOn = !bgmOn;
-  document.getElementById('bgmBtn').innerText = bgmOn ? "🎵 背景音乐：开" : "🎵 背景音乐：关";
-  if(bgmOn){ bgmStep=0; bgmLoop(); }
-  else{ clearTimeout(bgmTimer); }
-}
-
-/* ---------- 摄像头 + 识别 ---------- */
-async function getCam(){
-  const stream = await navigator.mediaDevices.getUserMedia({video:true});
-  video.srcObject = stream;
-}
-
-const hands = new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
-hands.setOptions({
-  maxNumHands:1,
-  modelComplexity:1,
-  minDetectionConfidence:0.6,
-  minTrackingConfidence:0.6
-});
-hands.onResults(onResult);
-
-const sendFrame = async ()=>{
-  await hands.send({image:video});
-  requestAnimationFrame(sendFrame);
-};
-
-function getGesture(lm){
-  const wrist = lm[0];
-  const dist = (a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
-  // 手指伸直：指尖到手腕距离 大于 指根到手腕距离（对手部倾斜不敏感）
-  const up = (tip,pip)=> dist(tip,wrist) > dist(pip,wrist)*1.05;
-  const indexUp=up(lm[8],lm[6]), midUp=up(lm[12],lm[10]);
-  const ringUp=up(lm[16],lm[14]), pinkyUp=up(lm[20],lm[18]);
-  const thumbOk=dist(lm[4],lm[8])<0.18;
-  const thumbOut=dist(lm[4],lm[5])>0.12;
-
-  if(thumbOk && midUp && ringUp && pinkyUp) return "OK";
-  if(indexUp && midUp && !ringUp && !pinkyUp) return "剪刀手";
-  if(indexUp && midUp && ringUp && pinkyUp) return "张开手掌";
-  if(!indexUp && !midUp && !ringUp && !pinkyUp && thumbOut) return "点赞";
-  if(!indexUp && !midUp && !ringUp && !pinkyUp) return "握拳";
-  return "未知";
-}
-
-function onResult(res){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.save();
-  ctx.scale(-1,1);
-  ctx.translate(-canvas.width,0);
-  ctx.drawImage(res.image,0,0,canvas.width,canvas.height);
-  ctx.restore();
-
-  if(finished){ return; }
-  if(!res.multiHandLandmarks.length){
-    candGesture=null; candCount=0; stableGesture="未知"; wrongCount=0;
-    nowEl.innerText = "未检测到手";
-    return;
-  }
-
-  const lm = res.multiHandLandmarks[0];
-  drawConnectors(ctx, lm, HAND_CONNECTIONS, {color:'#39ff14',lineWidth:2});
-  drawLandmarks(ctx, lm, {color:'#ff2d78',lineWidth:2,radius:3});
-
-  const now = getGesture(lm);
-  if(now === candGesture){ candCount++; }
-  else { candGesture = now; candCount = 1; }
-  if(candCount >= STABLE_FRAMES){ stableGesture = candGesture; }
-  nowEl.innerText = stableGesture;
-
-  if(lock) return;
-
-  if(stableGesture === targetGesture){
-    lock = true;
-    streak++;
-    renderStreak();
-    playCorrect();
-    if(streak >= TOTAL_WIN){
-      finished = true;
-      playWin();
-      overlay.classList.add('show');
+async function main(){
+  const hands = new Hands({
+    locateFile: (file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+  });
+  hands.setOptions({
+    maxNumHands:1,
+    modelComplexity:0,
+    minDetectionConfidence:0.6,
+    minTrackingConfidence:0.6
+  })
+  hands.onResults((results)=>{
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(results.image,0,0,canvas.width,canvas.height);
+    if(results.multiHandLandmarks.length>0){
+      document.querySelector('.status-bar').innerText="已识别，请保持手势";
     }else{
-      setTimeout(()=>{ randomTarget(); lock=false; candGesture=null; candCount=0; stableGesture="未知"; wrongCount=0; unlockGraceUntil=Date.now()+1000; },1000);
+      document.querySelector('.status-bar').innerText="将手放入画面中央";
     }
-  }else if(stableGesture !== "未知"){
-    // 答错扣一分，分数不低于 0；加冷却，避免持续错误时每帧重复扣分
-    const wrongNow = Date.now();
-    if(wrongNow >= unlockGraceUntil && wrongNow - lastWrongTime > 800){
-      streak = Math.max(0, streak-1);
-      renderStreak();
-      lastWrongTime = wrongNow;
-    }
-  }
+  })
+  const camera = new Camera(video,{
+    onFrame:async ()=>{
+      await hands.send({image:video})
+    },
+    width:480,
+    height:360
+  })
+  camera.start()
 }
-
-document.getElementById('restart').addEventListener('click', ()=>{
-  streak=0; lock=false; finished=false; lastWrongTime=0; unlockGraceUntil=0;
-  candGesture=null; candCount=0; stableGesture="未知"; wrongCount=0;
-  renderStreak();
-  overlay.classList.remove('show');
-  randomTarget();
-});
-
-document.getElementById('bgmBtn').addEventListener('click', toggleBgm);
-
-document.getElementById('startBtn').addEventListener('click', async ()=>{
-  ensureAudio();
-  document.getElementById('startMask').style.display="none";
-  await getCam();
-  randomTarget();
-  sendFrame();
-});
+main()
 </script>
 </body>
 </html>
