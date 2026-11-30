@@ -3,82 +3,118 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI手势闯关挑战</title>
+<title>手势闯关挑战</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
 <style>
-*{
-  box-sizing:border-box;
-  margin:0;
-  padding:0;
-  font-family:"PingFang SC",sans-serif;
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cyan:#00f0ff;
+  --green:#39ff14;
+  --yellow:#ffdd00;
+  --pink:#ff2d78;
+  --bg:#05060f;
 }
 body{
-  background:#030810;
-  color:#fff;
-  padding:16px;
+  min-height:100vh;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(0,240,255,15), transparent 60%),
+    radial-gradient(900px 500px at 90% 110%, rgba(255,45,120,12), transparent 60%),
+    var(--bg);
+  color:#e8f6ff;
+  font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  padding:20px 12px;
 }
-video {
-  display: none;
+.title{
+  font-size:30px;font-weight:800;letter-spacing:3px;
+  color:var(--cyan);
+  text-shadow:0 0 12px rgba(0,240,255,0.8),0 30px rgba(0,240,255,0.4);
+  margin-bottom:6px;text-align:center;
 }
-#canvas-wrap {
-  width: 94%;
-  max-width: 520px;
-  margin:14px auto;
-  background:#000;
+.subtitle{
+  color:#8899aa;font-size:14px;margin-bottom:24px;
+}
+.card{
+  width:100%;max-width:520px;
+  background:rgba(10,18,30,0.75);
+  border:1px solid rgba(0,240,255,0.22);
   border-radius:24px;
-  overflow:hidden;
-  box-shadow: 0 12px 34px rgba(0, 100, 230, 0.3);
+  padding:22px 18px;
+  box-shadow:0 10px 40px rgba(0,80,120,0.25);
 }
-canvas {
+.gesture-hint{
+  text-align:center;margin-bottom:16px;
+}
+.gesture-hint .label{
+  font-size:20px;color:#ccd8e8;
+}
+.gesture-hint .word{
+  font-size:42px;color:var(--yellow);font-weight:bold;
+}
+.score-area{
+  text-align:center;font-size:20px;margin-bottom:14px;
+}
+#canvas-wrap{
+  width:100%;border-radius:20px;overflow:hidden;background:#000;
+}
+#canvas{
   width:100%;
-  height:100%;
 }
-.card {
-  padding:20px 16px;
-  gap:14px;
-  background: linear-gradient(160deg, rgba(10, 18, 30, 0.92), rgba(14, 28, 40, 0.88));
-  border: 1px solid rgba(120, 200, 255, 0.25);
-  border-radius:26px;
-  box-shadow: 0 8px 32px rgba(0, 60, 140, 0.35);
+.status{
+  margin-top:16px;
+  text-align:center;
+  padding:10px 14px;
+  background:rgba(255,255,255,0.07);
+  border:1px solid rgba(0,240,255,0.18);
+  border-radius:999px;
+  color:#bfeeff;
+}
+.desc{
+  margin-top:14px;
+  font-size:13px;color:#b8c8d8;text-align:center;
+  line-height:1.6;
+}
+.btn-area{
+  text-align:center;margin-top:16px;
+}
+#bgmBtn{
+  padding:10px 22px;
+  background:rgba(20,40,60,0.65);
+  border:1px solid rgba(0,240,255,0.2);
+  border-radius:999px;color:#fff;font-size:15px;
 }
 </style>
 </head>
 <body>
+<div class="title">AI手势闯关挑战</div>
+<div class="subtitle">智能算法与数据科学协会</div>
 <div class="card">
-  <div style="text-align:center">
-    <div style="font-size:26px;color:#36e8ff;font-weight:bold">智能算法与数据科学协会</div>
-    <div style="font-size:14px;color:#888;margin:6px 0 16px">GESTURE CHALLENGE · 无接触体感互动</div>
+  <div class="gesture-hint">
+    <span class="label">请比出</span>
+    <div class="word">握拳</div>
   </div>
-  <div style="text-align:center">
-    <span style="font-size:22px">请比出</span>
-    <span style="font-size:44px;color:#ffdd00;font-weight:bold">握拳</span>
-  </div>
-  <div style="text-align:center;margin:10px 0">
-    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#39ff60"></span>
-    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#222;border:1px solid #444;margin:0 8px"></span>
-    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#222;border:1px solid #444"></span>
-    <div style="font-size:20px;color:#36e8ff;margin-top:4px">得分：<span id="score">1</span> / 3</div>
-  </div>
+  <div class="score-area">得分：<span id="score">1</span> / 3</div>
   <div id="canvas-wrap">
     <canvas id="canvas"></canvas>
   </div>
-  <div style="text-align:center;font-size:18px;margin-top:12px">当前识别：<span style="color:#39ff60">未检测到手</span></div>
-  <div style="text-align:center;font-size:13px;color:#ccc;margin-top:10px">玩法：系统随机给出手势指令（OK / 点赞 / 手掌 / 握拳 / 剪刀手），答对加1分、答错扣1分，满3分即可通关领奖。</div>
-  <div style="text-align:center;margin-top:14px">
-    <button style="padding:10px 24px;background:rgba(20,40,60,0.7);border:1px solid rgba(120,200,255,0.2);border-radius:999px;color:#fff;font-size:15px">🎵 背景音乐：关</button>
+  <div class="status">将手放入画面中央</div>
+  <div class="desc">玩法：系统随机给出手势指令（OK / 点赞 / 手掌 / 握拳 / 剪刀手），答对加1分、答错扣1分，满3分即可通关领奖。</div>
+  <div class="btn-area">
+    <button id="bgmBtn">背景音乐：关</button>
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 <script>
 const video = document.createElement('video');
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
-const statusText = document.querySelector('span[style="color:#39ff60"]');
+const statusEl = document.querySelector('.status');
 
 async function main(){
   const hands = new Hands({
-    locateFile: (file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    locateFile:(file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
   });
   hands.setOptions({
     maxNumHands:1,
@@ -90,17 +126,18 @@ async function main(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(results.image,0,0,canvas.width,canvas.height);
     if(results.multiHandLandmarks.length>0){
-      statusText.innerText = "已识别，请保持手势";
+      for(const landmarks of results.multiHandLandmarks){
+        drawConnectors(ctx,landmarks,HAND_CONNECTIONS,{color:'#00f0ff',lineWidth:2})
+        drawLandmarks(ctx,landmarks,{color:'#39ff14',lineWidth:1,radius:2})
+      }
+      statusEl.innerText = "已识别，请保持手势";
     }else{
-      statusText.innerText = "未检测到手";
+      statusEl.innerText = "将手放入画面中央";
     }
   })
   const camera = new Camera(video,{
-    onFrame:async ()=>{
-      await hands.send({image:video})
-    },
-    width:640,
-    height:480
+    onFrame:async ()=>{await hands.send({image:video})},
+    width:480,height:640
   })
   camera.start()
 }
