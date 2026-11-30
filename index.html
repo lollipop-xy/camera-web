@@ -40,35 +40,31 @@ canvas {
   border-radius:26px;
   box-shadow: 0 8px 32px rgba(0, 60, 140, 0.35);
 }
-.status-bar {
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(120,200,255,0.2);
-  border-radius:999px;
-  padding:10px 14px;
-  color: #dff3ff;
-  font-size:14px;
-  text-align:center;
-}
 </style>
 </head>
 <body>
 <div class="card">
   <div style="text-align:center">
-    <div style="font-size:24px;color:#36e8ff;font-weight:bold">AI 手势闯关挑战</div>
-    <div style="font-size:13px;color:#999;margin:4px 0 12px">智能算法与数据科学协会</div>
+    <div style="font-size:26px;color:#36e8ff;font-weight:bold">智能算法与数据科学协会</div>
+    <div style="font-size:14px;color:#888;margin:6px 0 16px">GESTURE CHALLENGE · 无接触体感互动</div>
   </div>
   <div style="text-align:center">
-    <span style="font-size:20px">请比出</span>
-    <span style="font-size:40px;color:#ffdd00;font-weight:bold">握拳</span>
+    <span style="font-size:22px">请比出</span>
+    <span style="font-size:44px;color:#ffdd00;font-weight:bold">握拳</span>
   </div>
-  <div style="text-align:center">得分：<span id="score">1</span> / 3</div>
+  <div style="text-align:center;margin:10px 0">
+    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#39ff60"></span>
+    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#222;border:1px solid #444;margin:0 8px"></span>
+    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#222;border:1px solid #444"></span>
+    <div style="font-size:20px;color:#36e8ff;margin-top:4px">得分：<span id="score">1</span> / 3</div>
+  </div>
   <div id="canvas-wrap">
     <canvas id="canvas"></canvas>
   </div>
-  <div class="status-bar">将手放入画面中央</div>
+  <div style="text-align:center;font-size:18px;margin-top:12px">当前识别：<span style="color:#39ff60">未检测到手</span></div>
   <div style="text-align:center;font-size:13px;color:#ccc;margin-top:10px">玩法：系统随机给出手势指令（OK / 点赞 / 手掌 / 握拳 / 剪刀手），答对加1分、答错扣1分，满3分即可通关领奖。</div>
-  <div style="text-align:center;margin-top:12px">
-    <button style="padding:10px 20px;background:rgba(20,40,60,0.7);border:1px solid rgba(120,200,255,0.2);border-radius:999px;color:#fff">背景音乐：关</button>
+  <div style="text-align:center;margin-top:14px">
+    <button style="padding:10px 24px;background:rgba(20,40,60,0.7);border:1px solid rgba(120,200,255,0.2);border-radius:999px;color:#fff;font-size:15px">🎵 背景音乐：关</button>
   </div>
 </div>
 
@@ -78,6 +74,7 @@ canvas {
 const video = document.createElement('video');
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
+const statusText = document.querySelector('span[style="color:#39ff60"]');
 
 async function main(){
   const hands = new Hands({
@@ -93,17 +90,17 @@ async function main(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(results.image,0,0,canvas.width,canvas.height);
     if(results.multiHandLandmarks.length>0){
-      document.querySelector('.status-bar').innerText="已识别，请保持手势";
+      statusText.innerText = "已识别，请保持手势";
     }else{
-      document.querySelector('.status-bar').innerText="将手放入画面中央";
+      statusText.innerText = "未检测到手";
     }
   })
   const camera = new Camera(video,{
     onFrame:async ()=>{
       await hands.send({image:video})
     },
-    width:480,
-    height:640
+    width:640,
+    height:480
   })
   camera.start()
 }
